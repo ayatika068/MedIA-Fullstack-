@@ -1,0 +1,16 @@
+# --- FRONTEND ---
+**/media-frontend/node_modules/
+**/media-frontend/dist/
+**/media-frontend/.angular/
+
+# --- BACKEND ---
+**/backend/target/
+**/backend/.gradle/
+**/backend/build/
+**/backend/out/
+
+# --- IDEs & CONFIGS ---
+.idea/
+.vscode/
+*.iml
+.DS_Store

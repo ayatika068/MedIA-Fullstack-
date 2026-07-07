@@ -1,0 +1,142 @@
+<div class="resume-page">
+  <div class="resume-header-box">
+    <div class="resume-header-left">
+      <div class="resume-header-icon">📋</div>
+      <div class="resume-header-text">
+        <h2>Résumé médical patient</h2>
+        <p>Synthèse automatique</p>
+      </div>
+    </div>
+    <div class="resume-header-actions">
+      <button class="action-btn" (click)="exportWord()"><span class="btn-icon">📄</span> Word</button>
+      <button class="action-btn" (click)="printPage()"><span class="btn-icon">🖨️</span> Imprimer</button>
+    </div>
+  </div>
+  <div class="resume-body">
+
+    <div class="left-col">
+
+      <div class="pdf-section" style="margin-bottom: 20px;">
+        <p class="section-title">📄 Analyser un document PDF</p>
+
+        <label class="pdf-dropzone" for="pdfFile">
+          <span class="drop-icon">{{ selectedPdf() ? '✅' : '⬆️' }}</span>
+          @if (!selectedPdf()) {
+            <span>Cliquez pour choisir un PDF médical</span>
+          }
+          @if (selectedPdf(); as pdf) {
+            <span class="pdf-name">{{ pdf.name }}</span>
+          }
+        </label>
+        <input
+          id="pdfFile"
+          type="file"
+          accept="application/pdf"
+          (change)="onPdfSelected($event)"
+          style="display:none"
+        />
+
+        @if (pdfError()) {
+          <p class="pdf-error">{{ pdfError() }}</p>
+        }
+
+        <button
+          class="analyze-btn"
+          (click)="analyserPdf()"
+          [disabled]="!selectedPdf() || isAnalyzing()"
+        >
+          @if (!isAnalyzing()) {
+            <span>🔍 Générer le résumé IA</span>
+          } @else {
+            <span class="loading-dots">
+              Analyse en cours<span>.</span><span>.</span><span>.</span>
+            </span>
+          }
+        </button>
+      </div>
+
+      <!-- Section Historique -->
+      <div class="history-section">
+        <div class="history-header">
+          <p class="section-title" style="margin-bottom: 0;">🕒 Historique des résumés</p>
+          @if (history().length > 0) {
+            <button class="clear-history-btn" (click)="clearHistory()" title="Effacer l'historique">🗑</button>
+          }
+        </div>
+        
+        @if (history().length === 0) {
+          <div class="patient-placeholder" style="margin-top: 10px;">
+            <span class="placeholder-icon">📭</span>
+            <p>Aucun résumé dans l'historique.</p>
+          </div>
+        } @else {
+          <div class="history-list">
+            @for (item of history(); track item.id) {
+              <div class="history-item" (click)="selectHistoryItem(item)">
+                <div class="history-item-icon">📄</div>
+                <div class="history-item-info">
+                  <span class="history-item-name">{{ item.filename }}</span>
+                  <span class="history-item-date">{{ item.date }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+    </div>
+
+    <div class="right-col">
+
+      @if (timeline().length === 0 && !isAnalyzing()) {
+        <div class="empty-timeline">
+          <div class="empty-icon">📋</div>
+          <h3>Aucun résumé généré</h3>
+          <p>Uploadez un PDF médical et cliquez sur<br><strong>"Générer le résumé IA"</strong></p>
+        </div>
+      }
+
+      @if (isAnalyzing()) {
+        <div class="analyzing-state">
+          <div class="spinner"></div>
+          <p>Analyse du document en cours...</p>
+          <small>L'IA extrait et structure les informations médicales</small>
+        </div>
+      }
+
+      @if (timeline().length > 0) {
+        <div class="timeline">
+          @for (event of timeline(); track event.date + event.title) {
+            <div class="timeline-item">
+              <div class="timeline-date">
+                <span [class.today-badge]="event.isToday">{{ event.date }}</span>
+              </div>
+
+              <div class="timeline-dot" [class.dot-today]="event.isToday"></div>
+
+              <div class="timeline-content">
+                <h4>{{ event.title }}</h4>
+                <p>{{ event.description }}</p>
+                <div class="event-tags">
+                  @for (tag of event.tags; track tag.label) {
+                    <span class="event-tag" [class]="'tag-' + tag.color">{{ tag.label }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+
+          <div class="raw-toggle">
+            <button class="raw-btn" (click)="showRaw.set(!showRaw())">
+              {{ showRaw() ? '▲ Masquer' : '▼ Voir le résumé complet' }}
+            </button>
+            @if (showRaw()) {
+              <div class="raw-text">{{ rawSummary() }}</div>
+            }
+          </div>
+        </div>
+      }
+
+    </div>
+  </div>
+</div>

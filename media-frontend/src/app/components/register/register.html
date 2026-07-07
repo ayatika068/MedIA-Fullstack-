@@ -1,0 +1,132 @@
+<div class="register-page">
+  <div class="register-box">
+
+    <div class="brand">
+      <div class="brand-icon">M</div>
+      <div>
+        <h1>MedIA</h1>
+        <span>Gestion Médicale</span>
+      </div>
+    </div>
+
+    <h2>Créer un compte</h2>
+    <p class="subtitle">Rejoignez la plateforme de gestion médicale</p>
+
+    <form (ngSubmit)="onRegister()">
+
+      <div class="field">
+        <label>Rôle</label>
+        <div class="role-selector">
+          <button type="button" class="role-btn" [class.selected]="role === 'ADMIN'" (click)="selectRole('ADMIN')">
+            Admin
+          </button>
+          <button type="button" class="role-btn" [class.selected]="role === 'MEDECIN'" (click)="selectRole('MEDECIN')">
+             Médecin
+          </button>
+          <button type="button" class="role-btn" [class.selected]="role === 'INFIRMIER'" (click)="selectRole('INFIRMIER')">
+           Infirmier
+          </button>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="prenom">Prénom</label>
+          <input id="prenom" type="text" name="prenom" [(ngModel)]="prenom" placeholder="Jean" required />
+        </div>
+        <div class="field">
+          <label for="nom">Nom</label>
+          <input id="nom" type="text" name="nom" [(ngModel)]="nom" placeholder="Dupont" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="email">Email professionnel</label>
+        <input id="email" type="email" name="email" [(ngModel)]="email" placeholder="docteur@hopital.fr" required />
+      </div>
+
+      <div class="field" *ngIf="role === 'MEDECIN'">
+        <label for="specialite">Spécialité médicale</label>
+        <select id="specialite" name="specialite" [(ngModel)]="specialite">
+          <option value="" disabled selected>Sélectionnez votre spécialité</option>
+          <option value="Cardiologie">Cardiologie</option>
+          <option value="Dermatologie">Dermatologie</option>
+          <option value="Généraliste">Médecine Générale</option>
+          <option value="Pédiatrie">Pédiatrie</option>
+          <option value="Neurologie">Neurologie</option>
+           <option value="autre">Autre</option>
+        </select>
+      </div>
+
+      <div class="field" *ngIf="role === 'MEDECIN'">
+        <label for="rpps">Numéro RPPS</label>
+        <input id="rpps" type="text" name="rpps" [(ngModel)]="rpps" placeholder="10000000000" />
+      </div>
+
+      <div class="field" *ngIf="role === 'MEDECIN' || role === 'INFIRMIER'">
+        <label for="service">Service / Département</label>
+        <input id="service" type="text" name="service" [(ngModel)]="service" placeholder="Service de cardiologie" />
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <div class="password-wrap">
+          <input
+            id="password"
+            [type]="showPassword ? 'text' : 'password'"
+            name="password"
+            [(ngModel)]="password"
+            placeholder="••••••••"
+            required
+          />
+          <button type="button" class="eye-btn" (click)="togglePassword()">
+            {{ showPassword ? '' : '👁' }}
+          </button>
+        </div>
+        <small class="hint">Min. 8 caractères, 1 majuscule, 1 chiffre, 1 caractère spécial</small>
+        <div class="pw-error" *ngIf="password.length > 0 && !passwordValid()">
+          Le mot de passe ne respecte pas les critères.
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirmer le mot de passe</label>
+        <div class="password-wrap">
+          <input
+            id="confirmPassword"
+            [type]="showConfirm ? 'text' : 'password'"
+            name="confirmPassword"
+            [(ngModel)]="confirmPassword"
+            placeholder="••••••••"
+            required
+          />
+          <button type="button" class="eye-btn" (click)="toggleConfirm()">
+            {{ showConfirm ? '' : '👁' }}
+          </button>
+        </div>
+        <div class="pw-error" *ngIf="confirmPassword.length > 0 && password !== confirmPassword">
+          Les mots de passe ne correspondent pas.
+        </div>
+      </div>
+
+      <div class="options-row">
+        <label class="check-label">
+          <input type="checkbox" name="acceptTerms" [(ngModel)]="acceptTerms" />
+          J'accepte les <a href="#">conditions d'utilisation</a>
+        </label>
+      </div>
+
+      <div class="error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+      <button type="submit" class="register-btn" [disabled]="isLoading || !acceptTerms">
+        {{ isLoading ? 'Création...' : 'Créer mon compte' }}
+      </button>
+
+    </form>
+
+    <p class="login-link">
+      Déjà un compte ? <a routerLink="/login">Se connecter</a>
+    </p>
+
+  </div>
+</div>

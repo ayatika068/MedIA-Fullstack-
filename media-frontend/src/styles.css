@@ -1,0 +1,35 @@
+/* You can add global styles to this file, and also import other style files */
+
+@media print {
+  /* Masquer la sidebar, l'entête global, la colonne gauche et la barre d'actions */
+  .sidebar, .top-bar, .resume-header-box, .left-col {
+    display: none !important;
+  }
+
+  /* Réinitialiser les hauteurs et overflow pour permettre l'impression multipage */
+  .dashboard-page, .main-content, .resume-page, .resume-body {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  /* La colonne de droite prend toute la largeur */
+  .right-col {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

@@ -1,0 +1,143 @@
+<div class="assistant-wrap">
+
+  <!-- Mode selector -->
+  <div class="mode-bar">
+    @for (m of modes; track m.key) {
+      <button
+        class="mode-btn"
+        [class.active]="selectedMode().key === m.key"
+        (click)="selectMode(m)"
+        [title]="m.description"
+      >
+        <span>{{ m.icon }}</span>
+        <span class="mode-label">{{ m.label }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Chat area -->
+  <div class="chat-area">
+
+    <div class="messages">
+      @for (msg of messages(); track msg.time + msg.text) {
+        <div
+          class="message"
+          [class.user]="msg.role === 'user'"
+          [class.assistant]="msg.role === 'assistant'"
+        >
+          <div class="msg-avatar">
+            {{ msg.role === 'user' ? '👤' : '🤖' }}
+          </div>
+
+          <div class="msg-content">
+            <div class="msg-meta">
+              <span class="msg-author">{{ msg.role === 'user' ? 'Vous' : 'MedIA Assistant' }}</span>
+              @if (msg.mode) {
+                <span class="msg-badge">{{ msg.mode }}</span>
+              }
+              <span class="msg-time">{{ msg.time }}</span>
+            </div>
+            <div class="msg-text" [innerHTML]="formatText(msg.text)"></div>
+            @if (msg.role === 'assistant') {
+              <button
+                class="copy-btn"
+                (click)="copyText(msg.text)"
+                title="Copier"
+              >
+                📋 Copier
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Loading indicator -->
+      @if (isLoading()) {
+        <div class="message assistant">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-content">
+            <div class="msg-meta">
+              <span class="msg-author">MedIA Assistant</span>
+            </div>
+            <div class="typing">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div #messagesEnd></div>
+    </div>
+
+    <!-- Input area -->
+    <div class="input-area">
+      <div class="input-mode-tag">
+        {{ selectedMode().icon }} {{ selectedMode().label }}
+      </div>
+
+      <!-- Zone upload PDF (mode resume_pdf uniquement) -->
+      @if (selectedMode().key === 'resume_pdf') {
+        <div class="pdf-upload-zone">
+          <label for="pdfInput" class="pdf-label">
+            <span class="pdf-icon">📄</span>
+            @if (!selectedPdf()) {
+              <span>Cliquez pour choisir un fichier PDF médical</span>
+            }
+            @if (selectedPdf(); as pdf) {
+              <span class="pdf-name">{{ pdf.name }}</span>
+            }
+          </label>
+          <input
+            id="pdfInput"
+            type="file"
+            accept="application/pdf"
+            (change)="onPdfSelected($event)"
+            style="display:none"
+          />
+          @if (pdfError()) {
+            <div class="pdf-error">{{ pdfError() }}</div>
+          }
+          <button
+            class="send-btn pdf-send-btn"
+            (click)="sendPdf()"
+            [disabled]="!selectedPdf() || isLoading()"
+          >
+            {{ isLoading() ? 'Analyse en cours...' : '🔍 Analyser le PDF' }}
+          </button>
+        </div>
+      }
+
+      <!-- Zone texte (tous les autres modes) -->
+      @if (selectedMode().key !== 'resume_pdf') {
+        <div class="input-row">
+          <textarea
+            [value]="inputText()"
+            (input)="onInputTextChange($event)"
+            (keydown)="onKeydown($event)"
+            [placeholder]="getPlaceholder()"
+            rows="3"
+            [disabled]="isLoading()"
+          ></textarea>
+          <div class="input-actions">
+            <button class="clear-btn" (click)="clearChat()" title="Effacer la conversation">🗑</button>
+            <button
+              class="send-btn"
+              (click)="send()"
+              [disabled]="!inputText().trim() || isLoading()"
+            >
+              {{ isLoading() ? '...' : 'Envoyer ↑' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (selectedMode().key !== 'resume_pdf') {
+        <p class="input-hint">Entrée pour envoyer · Maj+Entrée pour sauter une ligne</p>
+      }
+      @if (selectedMode().key === 'resume_pdf') { 
+        <p class="input-hint">Formats acceptés : PDF · Taille max : 10 Mo</p>
+      }
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,245 @@
+<div class="dashboard-page">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">M</div>
+      <span>MedIA</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item" [class.active]="activeView === 'home'" (click)="setView('home')">
+        <span class="nav-icon">📊</span> Tableau de bord
+      </a>
+      <a *ngIf="role === 'MEDECIN'" class="nav-item" [class.active]="activeView === 'assistant'" (click)="setView('assistant')">
+        <span class="nav-icon">🤖</span> Assistant IA
+      </a>
+      <a class="nav-item" [class.active]="activeView === 'patients'" (click)="setView('patients')">
+        <span class="nav-icon">👥</span> Patients
+      </a>
+      <a *ngIf="role === 'MEDECIN' || role === 'INFIRMIER'" class="nav-item" [class.active]="activeView === 'consultations'" (click)="setView('consultations')">
+        <span class="nav-icon">🩺</span> Consultations
+      </a>
+      <a *ngIf="role === 'MEDECIN'" class="nav-item" [class.active]="activeView === 'resume'" (click)="setView('resume')">
+        <span class="nav-icon">📋</span> Résumé médical
+      </a>
+      <a *ngIf="role === 'MEDECIN'" href="#" class="nav-item">
+        <span class="nav-icon">🔬</span> Analyses IA
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <div class="user-avatar" [ngClass]="role.toLowerCase()">{{ getInitials() }}</div>
+        <div class="user-info">
+          <strong>{{ getDisplayName() }}</strong>
+          <span>{{ getRoleLabel() }}</span>
+        </div>
+        <button class="logout-icon-btn" (click)="logout()" title="Déconnexion">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content">
+
+    <!-- Header -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <h1>{{ activeView === 'assistant' ? 'Assistant IA' : (activeView === 'patients' ? 'Patients' : (activeView === 'consultations' ? 'Consultations' : (activeView === 'resume' ? 'Résumé Médical' : 'Tableau de bord'))) }}</h1>
+        <p class="welcome">Bonjour, <strong>{{ getDisplayName() }}</strong></p>
+      </div>
+      
+      <div class="top-bar-right">
+        <div class="role-switcher">
+          <span class="role-icon">
+            <ng-container [ngSwitch]="role">
+              <span *ngSwitchCase="'MEDECIN'">🩺</span>
+              <span *ngSwitchCase="'INFIRMIER'">💉</span>
+              <span *ngSwitchCase="'ADMIN'">🛡️</span>
+            </ng-container>
+          </span>
+          <select [ngModel]="role" (ngModelChange)="switchRole($event)" class="role-select">
+            <option value="MEDECIN">Médecin</option>
+            <option value="INFIRMIER">Infirmier</option>
+            <option value="ADMIN">Administrateur</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- HOME VIEW -->
+    <ng-container *ngIf="activeView === 'home'">
+
+      <!-- TABLEAU DE BORD MEDECIN -->
+      <ng-container *ngIf="role === 'MEDECIN'">
+        <!-- Stats cards -->
+        <div class="stats-grid" *ngIf="stats">
+          <div class="stat-card">
+            <div class="stat-icon blue">👥</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ stats.totalPatients }}</span>
+              <span class="stat-label">Patients</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">🖼️</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ stats.totalImagesTraitees }}</span>
+              <span class="stat-label">Images traitées</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange">🔔</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ stats.totalAlertesActives }}</span>
+              <span class="stat-label">Alertes actives</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon teal">🧠</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ stats.precisionIA | number:'1.0-1' }}%</span>
+              <span class="stat-label">Précision IA</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Assistant shortcut banner -->
+        <div class="assistant-banner" (click)="setView('assistant')">
+          <div class="banner-left">
+            <span class="banner-icon">🤖</span>
+            <div>
+              <strong>Assistant Médical IA</strong>
+              <p>Questions médicales · Comptes rendus · Analyses · Ordonnances · Lettres</p>
+            </div>
+          </div>
+          <span class="banner-arrow">→</span>
+        </div>
+
+        <!-- Recent activity -->
+        <div class="card">
+          <h3>Activité récente</h3>
+          <div class="activity-list" *ngIf="recentConsultations && recentConsultations.length > 0; else emptyActivity">
+            <div class="activity-item" *ngFor="let c of recentConsultations">
+              <span class="activity-icon">🩺</span>
+              <div class="activity-details">
+                <span class="activity-text">
+                  Consultation créée pour le patient 
+                  <strong>{{ c.patient?.prenom }} {{ c.patient?.nom }}</strong>
+                </span>
+                <span class="activity-time">{{ c.date | date:'dd/MM/yyyy HH:mm' }}</span>
+              </div>
+            </div>
+          </div>
+          <ng-template #emptyActivity>
+            <p class="empty-state">Aucune activité récente à afficher.</p>
+          </ng-template>
+        </div>
+      </ng-container>
+
+      <!-- TABLEAU DE BORD INFIRMIER -->
+      <ng-container *ngIf="role === 'INFIRMIER' && infirmierStats">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">📋</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ infirmierStats.patientsDuJour || 0 }}</span>
+              <span class="stat-label">Patients Enregistrés</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange">🔔</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ infirmierStats.tachesAttente || 0 }}</span>
+              <span class="stat-label">Tâches en attente</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Liste des soins prévus aujourd'hui</h3>
+          <div class="activity-list" *ngIf="infirmierStats.soins?.length > 0; else emptySoins">
+             <div class="activity-item" *ngFor="let soin of infirmierStats.soins">
+              <span class="activity-icon" style="background:#edf7f4;color:#1a7a5e;">💉</span>
+              <div class="activity-details">
+                <span class="activity-text">{{ soin.description }} - <strong>{{ soin.patient }}</strong></span>
+                <span class="activity-time">{{ soin.time }}</span>
+              </div>
+             </div>
+          </div>
+          <ng-template #emptySoins>
+            <p class="empty-state">Aucun soin prévu pour le moment.</p>
+          </ng-template>
+        </div>
+      </ng-container>
+
+      <!-- TABLEAU DE BORD ADMIN -->
+      <ng-container *ngIf="role === 'ADMIN' && adminStats">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">🛡️</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ adminStats.systemStatus || 'Inconnu' }}</span>
+              <span class="stat-label">État du Système</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">👥</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ adminStats.totalUsers || 0 }}</span>
+              <span class="stat-label">Comptes Utilisateurs</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon teal">💾</div>
+            <div class="stat-info">
+              <span class="stat-value">{{ adminStats.storageSpace || '0%' }}</span>
+              <span class="stat-label">Espace Stockage</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Logs Système Récents</h3>
+          <div class="activity-list" *ngIf="adminStats.logs?.length > 0; else emptyLogs">
+             <div class="activity-item" *ngFor="let log of adminStats.logs">
+              <span class="activity-icon" style="background:#eff6ff;color:#2563eb;">⚡</span>
+              <div class="activity-details">
+                <span class="activity-text">{{ log.message }}</span>
+                <span class="activity-time">{{ log.date | date:'dd/MM/yyyy HH:mm' }}</span>
+              </div>
+             </div>
+          </div>
+          <ng-template #emptyLogs>
+            <p class="empty-state">Aucun log récent à afficher.</p>
+          </ng-template>
+        </div>
+      </ng-container>
+
+    </ng-container>
+
+    <!-- ASSISTANT VIEW -->
+    <div class="assistant-view" *ngIf="activeView === 'assistant'">
+      <app-assistant></app-assistant>
+    </div>
+
+    <!-- PATIENTS VIEW -->
+    <div class="patients-view" *ngIf="activeView === 'patients'">
+      <app-patients></app-patients>
+    </div>
+
+    <!-- CONSULTATIONS VIEW -->
+    <div class="consultations-view" *ngIf="activeView === 'consultations'">
+      <app-consultations></app-consultations>
+    </div>
+
+    <!-- RESUME MEDICAL VIEW -->
+    <div class="resume-view" *ngIf="activeView === 'resume'">
+      <app-resume-medical></app-resume-medical>
+    </div>
+
+  </main>
+</div>

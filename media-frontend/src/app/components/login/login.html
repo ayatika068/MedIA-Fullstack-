@@ -1,0 +1,79 @@
+<div class="login-page">
+  <div class="login-box">
+
+    <div class="brand">
+      <div class="brand-icon">M</div>
+      <div>
+        <h1>MedIA</h1>
+        <span>Gestion Médicale</span>
+      </div>
+    </div>
+
+    <h2>Connexion</h2>
+    <p class="subtitle">Sélectionnez votre rôle et connectez-vous</p>
+
+    <form (ngSubmit)="onLogin()">
+
+      <div class="role-selector">
+        <button type="button" class="role-btn" [class.selected]="selectedRole === 'ADMIN'" (click)="selectRole('ADMIN')">
+           Admin
+        </button>
+        <button type="button" class="role-btn" [class.selected]="selectedRole === 'MEDECIN'" (click)="selectRole('MEDECIN')">
+        Médecin
+        </button>
+        <button type="button" class="role-btn" [class.selected]="selectedRole === 'INFIRMIER'" (click)="selectRole('INFIRMIER')">
+           Infirmier
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="email">Email professionnel</label>
+        <input
+          id="email"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="docteur@hopital.fr"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <div class="password-wrap">
+          <input
+            id="password"
+            [type]="showPassword ? 'text' : 'password'"
+            name="password"
+            [(ngModel)]="password"
+            placeholder="••••••••"
+            required
+          />
+          <button type="button" class="eye-btn" (click)="togglePassword()">
+            {{ showPassword ? '' : '👁' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="options-row">
+        <label class="check-label">
+          <input type="checkbox" [(ngModel)]="rememberMe" name="rememberMe" />
+          Se souvenir de moi
+        </label>
+        <a routerLink="/forgot-password" class="forgot">Mot de passe oublié ?</a>
+      </div>
+
+      <div class="error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+      <button type="submit" class="login-btn" [disabled]="isLoading">
+        {{ isLoading ? 'Connexion...' : 'Se connecter' }}
+      </button>
+
+    </form>
+
+    <p class="register-link">
+      Pas de compte ? <a routerLink="/register">Créer un compte</a>
+    </p>
+
+  </div>
+</div>
