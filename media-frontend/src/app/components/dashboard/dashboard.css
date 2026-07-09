@@ -461,3 +461,7 @@
   flex-direction: column;
   height: 100%;
 }
+
+.analyse-image-view {
+  flex: 1;
+}

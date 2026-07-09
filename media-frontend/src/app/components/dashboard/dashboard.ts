@@ -6,6 +6,7 @@ import { AssistantComponent } from '../assistant/assistant';
 import { PatientsComponent } from '../patients/patients';
 import { ConsultationsComponent } from '../consultations/consultations';
 import { ResumeMedicalComponent } from '../resume-medical/resume-medical';
+import { AnalyseImageComponent } from '../analyse-image/analyse-image';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -17,6 +18,7 @@ import { FormsModule } from '@angular/forms';
     PatientsComponent,
     ConsultationsComponent,
     ResumeMedicalComponent,
+    AnalyseImageComponent,
     FormsModule
   ],
   templateUrl: './dashboard.html',

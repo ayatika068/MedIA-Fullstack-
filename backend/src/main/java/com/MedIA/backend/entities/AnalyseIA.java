@@ -42,6 +42,7 @@ public class AnalyseIA {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "consultation_id", nullable = false)
+    @JsonIgnoreProperties({"analysesIA", "hibernateLazyInitializer", "handler"})
     private Consultation consultation;
 
     @PrePersist

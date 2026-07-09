@@ -1,0 +1,84 @@
+<section class="image-analysis-wrap">
+  <div class="analysis-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Analyse des images medicales</h2>
+        <p>Radiographie, scanner et IRM avec service IA Python.</p>
+      </div>
+      <button class="ghost-btn" type="button" (click)="reset()" [disabled]="isLoading()">Reinitialiser</button>
+    </div>
+
+    <div class="analysis-grid">
+      <form class="upload-box" (ngSubmit)="analyser()">
+        <label class="field-label" for="consultation">Consultation</label>
+        <select id="consultation" name="consultation" [(ngModel)]="selectedConsultationId">
+          <option value="">Choisir une consultation</option>
+          <option *ngFor="let c of consultations()" [value]="c.id">
+            #{{ c.id }} - {{ c.patient.prenom }} {{ c.patient.nom }} - {{ c.date | date:'dd/MM/yyyy HH:mm' }}
+          </option>
+        </select>
+
+        <label class="field-label" for="typeImage">Type d'image</label>
+        <select id="typeImage" name="typeImage" [(ngModel)]="typeImage">
+          <option value="RADIOGRAPHIE">Radiographie</option>
+          <option value="SCANNER">Scanner</option>
+          <option value="IRM">IRM</option>
+        </select>
+
+        <label class="drop-zone" for="imageFile">
+          <span class="drop-icon">+</span>
+          <span class="drop-title">{{ selectedFile?.name || 'Ajouter une image' }}</span>
+          <span class="drop-subtitle">PNG, JPG ou JPEG</span>
+          <input id="imageFile" type="file" accept="image/*" (change)="onFileSelected($event)" />
+        </label>
+
+        <p class="error-message" *ngIf="errorMessage()">{{ errorMessage() }}</p>
+
+        <button class="primary-btn" type="submit" [disabled]="isLoading()">
+          {{ isLoading() ? 'Analyse en cours...' : 'Analyser l image' }}
+        </button>
+      </form>
+
+      <div class="preview-box">
+        <div class="empty-preview" *ngIf="!previewUrl">
+          <span>Apercu image</span>
+        </div>
+        <img *ngIf="previewUrl" [src]="previewUrl" alt="Apercu de l'image medicale" />
+      </div>
+    </div>
+  </div>
+
+  <div class="result-panel" *ngIf="result() as analysis">
+    <div class="result-main">
+      <span class="result-label">Diagnostic suggere</span>
+      <strong>{{ analysis.resultat.prediction }}</strong>
+      <span class="confidence">{{ analysis.resultat.confiance | number:'1.0-2' }}% de confiance</span>
+    </div>
+
+    <div class="result-details">
+      <div>
+        <span>Modele</span>
+        <strong>{{ analysis.resultat.modele }}</strong>
+      </div>
+      <div>
+        <span>Type</span>
+        <strong>{{ analysis.resultat.typeImage }}</strong>
+      </div>
+      <div>
+        <span>Date</span>
+        <strong>{{ analysis.analyse.dateAnalyse | date:'dd/MM/yyyy HH:mm' }}</strong>
+      </div>
+    </div>
+
+    <div class="observations">
+      <h3>Observations</h3>
+      <ul>
+        <li *ngFor="let observation of analysis.resultat.observations">{{ observation }}</li>
+      </ul>
+    </div>
+
+    <div class="recommendation">
+      {{ analysis.resultat.recommandation }}
+    </div>
+  </div>
+</section>

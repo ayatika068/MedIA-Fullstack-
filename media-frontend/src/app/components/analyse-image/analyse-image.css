@@ -1,0 +1,275 @@
+.image-analysis-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.analysis-panel,
+.result-panel {
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+}
+
+.analysis-panel {
+  padding: 22px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.panel-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 4px;
+}
+
+.panel-header p {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 20px;
+}
+
+.upload-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+select {
+  width: 100%;
+  min-height: 42px;
+  border: 1.5px solid #d9e2ec;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 14px;
+  padding: 0 12px;
+  outline: none;
+}
+
+select:focus {
+  border-color: #1a7a5e;
+}
+
+.drop-zone {
+  min-height: 150px;
+  border: 2px dashed #c8d8e8;
+  border-radius: 10px;
+  background: #f8fbff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  text-align: center;
+  padding: 18px;
+  margin-top: 6px;
+}
+
+.drop-zone:hover {
+  border-color: #1a7a5e;
+  background: #edf7f4;
+}
+
+.drop-zone input {
+  display: none;
+}
+
+.drop-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: #1a7a5e;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.drop-title {
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+}
+
+.drop-subtitle {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.preview-box {
+  min-height: 320px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.preview-box img {
+  width: 100%;
+  height: 100%;
+  max-height: 520px;
+  object-fit: contain;
+}
+
+.empty-preview {
+  color: #cbd5e1;
+  font-size: 14px;
+}
+
+.primary-btn,
+.ghost-btn {
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.primary-btn {
+  min-height: 42px;
+  background: #1a7a5e;
+  color: #ffffff;
+}
+
+.primary-btn:hover:not(:disabled) {
+  background: #155f49;
+}
+
+.ghost-btn {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  padding: 9px 12px;
+}
+
+.ghost-btn:hover:not(:disabled) {
+  background: #edf7f4;
+  color: #1a7a5e;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.error-message {
+  color: #b91c1c;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.result-panel {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.result-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 4px solid #1a7a5e;
+  padding-left: 14px;
+}
+
+.result-label,
+.result-details span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.result-main strong {
+  font-size: 20px;
+  color: #1a1a2e;
+}
+
+.confidence {
+  color: #1a7a5e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.result-details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.result-details div {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.result-details strong {
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.observations h3 {
+  font-size: 15px;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+
+.observations ul {
+  margin-left: 18px;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.recommendation {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .analysis-grid,
+  .result-details {
+    grid-template-columns: 1fr;
+  }
+}

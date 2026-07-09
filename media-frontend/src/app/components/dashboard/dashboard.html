@@ -23,8 +23,8 @@
       <a *ngIf="role === 'MEDECIN'" class="nav-item" [class.active]="activeView === 'resume'" (click)="setView('resume')">
         <span class="nav-icon">📋</span> Résumé médical
       </a>
-      <a *ngIf="role === 'MEDECIN'" href="#" class="nav-item">
-        <span class="nav-icon">🔬</span> Analyses IA
+      <a *ngIf="role === 'MEDECIN'" class="nav-item" [class.active]="activeView === 'analyse-image'" (click)="setView('analyse-image')">
+        <span class="nav-icon">AI</span> Analyses IA
       </a>
     </nav>
 
@@ -48,7 +48,7 @@
     <!-- Header -->
     <header class="top-bar">
       <div class="top-bar-left">
-        <h1>{{ activeView === 'assistant' ? 'Assistant IA' : (activeView === 'patients' ? 'Patients' : (activeView === 'consultations' ? 'Consultations' : (activeView === 'resume' ? 'Résumé Médical' : 'Tableau de bord'))) }}</h1>
+        <h1>{{ activeView === 'assistant' ? 'Assistant IA' : (activeView === 'patients' ? 'Patients' : (activeView === 'consultations' ? 'Consultations' : (activeView === 'resume' ? 'Resume Medical' : (activeView === 'analyse-image' ? 'Analyse images' : 'Tableau de bord')))) }}</h1>
         <p class="welcome">Bonjour, <strong>{{ getDisplayName() }}</strong></p>
       </div>
       
@@ -241,5 +241,11 @@
       <app-resume-medical></app-resume-medical>
     </div>
 
+    <!-- ANALYSE IMAGE VIEW -->
+    <div class="analyse-image-view" *ngIf="activeView === 'analyse-image'">
+      <app-analyse-image></app-analyse-image>
+    </div>
+
   </main>
 </div>
+

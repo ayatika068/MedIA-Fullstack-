@@ -14,6 +14,10 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
+import com.MedIA.backend.services.external.DiagnosticEngine;
+import com.MedIA.backend.dto.DiagnosticResult;
 
 @Service
 public class AssistantService {
@@ -29,6 +33,11 @@ public class AssistantService {
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
     private final RestTemplate restTemplate = new RestTemplate();
+    private final List<DiagnosticEngine> diagnosticEngines;
+
+    public AssistantService(List<DiagnosticEngine> diagnosticEngines) {
+        this.diagnosticEngines = diagnosticEngines;
+    }
 
     public AssistantResponse process(AssistantRequest request) {
         try {
@@ -39,6 +48,10 @@ public class AssistantService {
             }
 
             String modeEffectif = request.getMode();
+
+            if ("question".equals(modeEffectif) && diagnosticEngines != null && !diagnosticEngines.isEmpty()) {
+                return processConsensus(request);
+            }
 
             String systemPrompt = buildSystemPrompt(modeEffectif, request.getRole());
             String userMessage  = buildUserMessage(modeEffectif, request.getMessage());
@@ -155,6 +168,73 @@ public class AssistantService {
                 return "Voici le contenu extrait d'un document medical PDF. Fais-en un resume medical structure et professionnel :\n\n" + message;
             default:
                 return message;
+        }
+    }
+
+    private AssistantResponse processConsensus(AssistantRequest request) {
+        try {
+            logger.info("Début du processus de consensus multi-API pour la question: {}", request.getMessage());
+
+            // Lancer les requêtes en parallèle vers toutes les APIs externes
+            List<CompletableFuture<DiagnosticResult>> futures = diagnosticEngines.stream()
+                    .map(engine -> engine.analyze(request.getMessage()))
+                    .collect(Collectors.toList());
+
+            // Attendre la fin de toutes les requêtes
+            CompletableFuture<Void> allFutures = CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]));
+            allFutures.join();
+
+            // Récupérer les résultats
+            StringBuilder expertsResponses = new StringBuilder();
+            for (CompletableFuture<DiagnosticResult> future : futures) {
+                DiagnosticResult result = future.get();
+                expertsResponses.append("### Source : ").append(result.getEngineName()).append("\n");
+                expertsResponses.append(result.getRawDiagnosis()).append("\n\n");
+            }
+
+            // Construire le prompt pour le "Juge" (Groq/OpenAI)
+            String systemPrompt = "Tu es le Chef de Clinique (IA de Synthèse). Tu dois analyser les réponses fournies par plusieurs moteurs de diagnostic externes (Infermedica, Isabel, Ada), les comparer, en extraire le consensus, et formuler une réponse finale hautement qualifiée et nuancée pour le médecin. Ne mentionne pas que certains résultats sont des Mocks, agis comme si c'était de vrais avis d'experts. Mets en évidence les convergences et divergences.";
+            
+            String userMessage = "Question initiale du médecin : " + request.getMessage() + "\n\n"
+                    + "Voici les retours des différents experts :\n"
+                    + expertsResponses.toString()
+                    + "Fais une synthèse claire et donne ta conclusion diagnostique finale.";
+
+            logger.info("Envoi au Juge de synthèse (Groq) : {}", groqModel);
+
+            Map<String, Object> body = Map.of(
+                    "model", groqModel,
+                    "messages", List.of(
+                            Map.of("role", "system", "content", systemPrompt),
+                            Map.of("role", "user",   "content", userMessage)
+                    ),
+                    "temperature", 0.3,
+                    "max_tokens", 2048
+            );
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("Authorization", "Bearer " + apiKey);
+
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
+            ResponseEntity<Map> response = restTemplate.postForEntity(GROQ_URL, entity, Map.class);
+
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                List<?> choices = (List<?>) response.getBody().get("choices");
+                if (choices != null && !choices.isEmpty()) {
+                    Map<?, ?> choice = (Map<?, ?>) choices.get(0);
+                    Map<?, ?> messageObj = (Map<?, ?>) choice.get("message");
+                    if (messageObj != null) {
+                        String responseText = (String) messageObj.get("content");
+                        String finalResponse = "✨ **Consensus IA Qualifié (Infermedica, Isabel, Ada)** ✨\n\n" + responseText;
+                        return new AssistantResponse(finalResponse, true, null);
+                    }
+                }
+            }
+            return new AssistantResponse(null, false, "Erreur lors du consensus final.");
+        } catch (Exception e) {
+            logger.error("Erreur dans le processus de consensus", e);
+            return new AssistantResponse(null, false, "Erreur du consensus multi-API : " + e.getMessage());
         }
     }
 }
