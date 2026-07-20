@@ -11,7 +11,9 @@ from pydantic import BaseModel
 
 
 app = FastAPI(title="MedIA Image AI Service", version="1.1.0")
-_xray_model = None
+_pneumonia_model = None
+_tuberculosis_model = None
+_bone_fracture_model = None
 _brain_mri_pipeline = None
 
 
@@ -37,7 +39,11 @@ async def predict(
     content = await file.read()
     content_type = file.content_type or "image/jpeg"
 
-    xray_result = analyze_chest_xray_with_torchxrayvision(content, type_image)
+    fracture_result = analyze_bone_fracture_with_local_model(content, type_image)
+    if fracture_result:
+        return fracture_result
+
+    xray_result = analyze_chest_xray_with_local_models(content, type_image)
     if xray_result:
         return xray_result
 
@@ -52,7 +58,66 @@ async def predict(
     return prototype_result(content, type_image)
 
 
-def analyze_chest_xray_with_torchxrayvision(
+def analyze_bone_fracture_with_local_model(
+    image_bytes: bytes,
+    type_image: str,
+) -> ImageAnalysisResult | None:
+    """Analyse exclusivement les radiographies de la main avec le modèle de fracture."""
+    if type_image.upper() not in {"RADIOGRAPHIE_MAIN", "RADIOGRAPHIE_OSSEUSE"}:
+        return None
+
+    try:
+        import torch
+        from torchvision import transforms
+
+        model = get_bone_fracture_model()
+        image = Image.open(BytesIO(image_bytes)).convert("RGB")
+        transform = transforms.Compose([
+            transforms.Resize((150, 150)),
+            transforms.ToTensor(),
+        ])
+        tensor = transform(image).unsqueeze(0)
+
+        with torch.no_grad():
+            fracture_probability = float(torch.sigmoid(model(tensor)).squeeze().item())
+
+        fracture_score = fracture_probability * 100
+        no_fracture_score = (1 - fracture_probability) * 100
+        has_fracture = fracture_probability >= 0.5
+
+        return ImageAnalysisResult(
+            typeImage=type_image,
+            modele="bone_fracture_model.pth (CNN - fractures de la main)",
+            prediction=(
+                "Suspicion de fracture osseuse"
+                if has_fracture
+                else "Pas de fracture detectee par le modele"
+            ),
+            confiance=round(fracture_score if has_fracture else no_fracture_score, 2),
+            observations=[
+                f"Probabilite de fracture: {fracture_score:.1f}%",
+                f"Probabilite sans fracture: {no_fracture_score:.1f}%",
+                "Resultat issu d'un modele binaire de classification de radiographies de la main.",
+            ],
+            recommandation=(
+                "Faire confirmer toute suspicion par un radiologue et la mettre en relation avec l'examen clinique."
+            ),
+        )
+    except Exception as exc:
+        return ImageAnalysisResult(
+            typeImage=type_image,
+            modele="bone_fracture_model.pth",
+            prediction="Analyse de fracture indisponible",
+            confiance=0,
+            observations=[
+                "Le modele de fracture n'a pas pu analyser l'image.",
+                f"Detail technique: {str(exc)[:180]}",
+            ],
+            recommandation="Verifier la presence du modele et relancer le service IA.",
+        )
+
+
+def analyze_chest_xray_with_local_models(
     image_bytes: bytes,
     type_image: str,
 ) -> ImageAnalysisResult | None:
@@ -60,65 +125,70 @@ def analyze_chest_xray_with_torchxrayvision(
         return None
 
     try:
-        import numpy as np
         import torch
-        import torchxrayvision as xrv
+        from torchvision import transforms
     except Exception as exc:
         return ImageAnalysisResult(
             typeImage=type_image,
-            modele="torchxrayvision-non-disponible",
+            modele="pneumonia_model-non-disponible",
             prediction="Modele radiographie thorax non disponible",
             confiance=0,
             observations=[
-                "TorchXRayVision, PyTorch ou NumPy n'est pas installe correctement.",
+                "PyTorch ou TorchVision n'est pas installe correctement.",
                 f"Detail technique: {str(exc)[:180]}",
             ],
-            recommandation="Installer torch, torchxrayvision, scikit-image et relancer le service IA.",
+            recommandation="Installer torch et torchvision puis relancer le service IA.",
         )
 
     try:
-        model = get_xray_model(xrv)
-        image = Image.open(BytesIO(image_bytes)).convert("L")
-        image_array = np.array(image)
-        image_array = xrv.datasets.normalize(image_array, 255)
-        image_array = image_array[None, :, :]
-
-        transform = xrv.datasets.XRayCenterCrop()
-        image_array = transform(image_array)
-        image_array = xrv.datasets.XRayResizer(224)(image_array)
-
-        tensor = torch.from_numpy(image_array).unsqueeze(0).float()
+        pneumonia_model = get_pneumonia_model()
+        tuberculosis_model = get_tuberculosis_model()
+        image = Image.open(BytesIO(image_bytes)).convert("RGB")
+        transform = transforms.Compose([
+            transforms.Resize((224, 224)),
+            # Meme pretraitement que dans le notebook d'entrainement.
+            transforms.Grayscale(num_output_channels=3),
+            transforms.ToTensor(),
+            transforms.Normalize(
+                mean=[0.485, 0.456, 0.406],
+                std=[0.229, 0.224, 0.225],
+            ),
+        ])
+        tensor = transform(image).unsqueeze(0)
         with torch.no_grad():
-            outputs = model(tensor)[0].detach().cpu().numpy()
+            pneumonia_probabilities = torch.softmax(pneumonia_model(tensor)[0], dim=0).cpu()
+            tuberculosis_probabilities = torch.softmax(tuberculosis_model(tensor)[0], dim=0).cpu()
 
-        scores = {
-            pathology: score_to_percent(float(score))
-            for pathology, score in zip(model.pathologies, outputs)
-        }
-        pneumonia_score = scores.get("Pneumonia", 0.0)
-        lung_opacity_score = scores.get("Lung Opacity", 0.0)
-        support_score = max(pneumonia_score, lung_opacity_score)
+        pneumonia_score = float(pneumonia_probabilities[1]) * 100
+        # Classes du modele a trois sorties : NORMAL, PNEUMONIA, TUBERCULOSIS.
+        tuberculosis_score = float(tuberculosis_probabilities[2]) * 100
+        pneumonia_normal_score = float(pneumonia_probabilities[0]) * 100
+        tuberculosis_normal_score = float(tuberculosis_probabilities[0]) * 100
 
-        if support_score >= 60:
-            prediction = "Suspicion de pneumonie"
-            confidence = support_score
-        elif support_score >= 40:
-            prediction = "Image non concluante: pneumonie possible"
-            confidence = support_score
+        highest_abnormal_score = max(pneumonia_score, tuberculosis_score)
+        is_abnormal = highest_abnormal_score >= 50
+        if not is_abnormal:
+            prediction = "Normal"
+            confidence = min(pneumonia_normal_score, tuberculosis_normal_score)
+            conclusion = "Image classee normale par les deux modeles."
+        elif pneumonia_score >= tuberculosis_score:
+            prediction = "Anormal : suspicion de pneumonie"
+            confidence = pneumonia_score
+            conclusion = "Le modele pneumonie classe l'image comme anormale."
         else:
-            prediction = "Normal probable"
-            confidence = 100 - support_score
+            prediction = "Anormal : suspicion de tuberculose"
+            confidence = tuberculosis_score
+            conclusion = "Le modele tuberculose classe l'image comme anormale."
 
-        top_scores = sorted(scores.items(), key=lambda item: item[1], reverse=True)[:5]
         observations = [
-            f"{name}: {value:.1f}%"
-            for name, value in top_scores
+            f"Pneumonie: {pneumonia_score:.1f}%",
+            f"Tuberculose: {tuberculosis_score:.1f}%",
+            conclusion,
         ]
-        observations.append("Modele specialise radiographie thoracique TorchXRayVision.")
 
         return ImageAnalysisResult(
             typeImage=type_image,
-            modele="torchxrayvision-densenet121-res224-all",
+            modele="pneumonia_model.pth + tuberculosis_model.pth (ResNet18)",
             prediction=prediction,
             confiance=round(confidence, 2),
             observations=observations,
@@ -127,7 +197,7 @@ def analyze_chest_xray_with_torchxrayvision(
     except Exception as exc:
         return ImageAnalysisResult(
             typeImage=type_image,
-            modele="torchxrayvision-densenet121-res224-all",
+            modele="modeles locaux ResNet18",
             prediction="Analyse radiographie thorax indisponible",
             confiance=0,
             observations=[
@@ -138,18 +208,76 @@ def analyze_chest_xray_with_torchxrayvision(
         )
 
 
-def get_xray_model(xrv):
-    global _xray_model
-    if _xray_model is None:
-        _xray_model = xrv.models.DenseNet(weights="densenet121-res224-all")
-        _xray_model.eval()
-    return _xray_model
+def get_pneumonia_model():
+    global _pneumonia_model
+    if _pneumonia_model is None:
+        _pneumonia_model = load_resnet18("pneumonia_model.pth", num_classes=2)
+    return _pneumonia_model
 
 
-def score_to_percent(score: float) -> float:
-    if 0 <= score <= 1:
-        return score * 100
-    return 100 / (1 + pow(2.718281828, -score))
+def get_tuberculosis_model():
+    global _tuberculosis_model
+    if _tuberculosis_model is None:
+        _tuberculosis_model = load_resnet18("tuberculosis_model.pth", num_classes=3)
+    return _tuberculosis_model
+
+
+def get_bone_fracture_model():
+    global _bone_fracture_model
+    if _bone_fracture_model is None:
+        _bone_fracture_model = load_bone_fracture_model("bone_fracture_model.pth")
+    return _bone_fracture_model
+
+
+def load_bone_fracture_model(filename: str):
+    """Charge l'architecture correspondant exactement au checkpoint fourni."""
+    import torch
+    import torch.nn as nn
+
+    class BoneFractureCNN(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.conv1 = nn.Conv2d(3, 64, kernel_size=3, padding=1)
+            self.conv2 = nn.Conv2d(64, 128, kernel_size=3, padding=1)
+            self.conv3 = nn.Conv2d(128, 256, kernel_size=3, padding=1)
+            self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
+            self.fc1 = nn.Linear(256 * 18 * 18, 256)
+            self.fc2 = nn.Linear(256, 1)
+
+        def forward(self, tensor):
+            tensor = self.pool(torch.relu(self.conv1(tensor)))
+            tensor = self.pool(torch.relu(self.conv2(tensor)))
+            tensor = self.pool(torch.relu(self.conv3(tensor)))
+            tensor = torch.flatten(tensor, 1)
+            tensor = torch.relu(self.fc1(tensor))
+            return self.fc2(tensor)
+
+    model_path = os.path.join(os.path.dirname(__file__), "models", filename)
+    if not os.path.isfile(model_path):
+        raise FileNotFoundError(f"Modele local introuvable: {model_path}")
+
+    model = BoneFractureCNN()
+    state_dict = torch.load(model_path, map_location="cpu", weights_only=True)
+    model.load_state_dict(state_dict)
+    model.eval()
+    return model
+
+
+def load_resnet18(filename: str, num_classes: int):
+    import torch
+    import torch.nn as nn
+    from torchvision import models
+
+    model_path = os.path.join(os.path.dirname(__file__), "models", filename)
+    if not os.path.isfile(model_path):
+        raise FileNotFoundError(f"Modele local introuvable: {model_path}")
+
+    model = models.resnet18(weights=None)
+    model.fc = nn.Linear(model.fc.in_features, num_classes)
+    state_dict = torch.load(model_path, map_location="cpu", weights_only=True)
+    model.load_state_dict(state_dict)
+    model.eval()
+    return model
 
 
 def analyze_brain_mri_with_huggingface(

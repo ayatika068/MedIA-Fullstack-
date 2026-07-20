@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ConsultationService, Consultation } from '../../services/consultation.service';
 import { PatientService, Patient } from '../../services/patient.service';
+import jsPDF from 'jspdf';
 
 @Component({
   selector: 'app-consultations',
@@ -104,5 +105,63 @@ export class ConsultationsComponent implements OnInit {
         error: (err) => alert(err.error?.message || 'Erreur suppression.')
       });
     }
+  }
+
+  downloadPdf(c: Consultation) {
+    // Generate a real PDF document using jsPDF
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFontSize(22);
+    doc.setTextColor(26, 122, 94); // #1a7a5e
+    doc.text('Rapport de Consultation', 105, 20, { align: 'center' });
+    
+    doc.setFontSize(12);
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Consultation ID: #C-${(c.id || 0).toString().padStart(4, '0')}`, 105, 28, { align: 'center' });
+    
+    // Line separator
+    doc.setDrawColor(200, 200, 200);
+    doc.line(20, 35, 190, 35);
+    
+    // Patient details
+    doc.setFontSize(14);
+    doc.setTextColor(30, 41, 59);
+    doc.text('Informations du Patient', 20, 45);
+    
+    doc.setFontSize(12);
+    doc.setTextColor(80, 80, 80);
+    doc.text(`Nom complet : ${c.patient?.prenom || ''} ${c.patient?.nom || ''}`, 20, 55);
+    doc.text(`Date de naissance : ${c.patient?.dateNaissance || 'N/A'}`, 20, 62);
+    doc.text(`Genre : ${c.patient?.genre || 'N/A'}`, 20, 69);
+    
+    // Consultation details
+    doc.setFontSize(14);
+    doc.setTextColor(30, 41, 59);
+    doc.text('Détails de la Consultation', 20, 85);
+    
+    doc.setFontSize(12);
+    doc.setTextColor(80, 80, 80);
+    
+    // Format date if possible, otherwise use raw
+    let dateStr = c.date ? new Date(c.date).toLocaleString('fr-FR') : 'Date inconnue';
+    
+    doc.text(`Date : ${dateStr}`, 20, 95);
+    doc.text(`Constantes : ${c.constantesSaisies || 'Non renseignées'}`, 20, 102);
+    
+    // Report text (multiline)
+    doc.setFontSize(14);
+    doc.setTextColor(30, 41, 59);
+    doc.text('Rapport Médical', 20, 118);
+    
+    doc.setFontSize(11);
+    doc.setTextColor(50, 50, 50);
+    
+    const rapportLines = doc.splitTextToSize(c.rapportMedecin || 'Aucun rapport rédigé.', 170);
+    doc.text(rapportLines, 20, 128);
+    
+    // Save the PDF
+    const filename = `Consultation_C${(c.id || 0).toString().padStart(4, '0')}_${c.patient?.nom || 'Patient'}.pdf`;
+    doc.save(filename);
   }
 }

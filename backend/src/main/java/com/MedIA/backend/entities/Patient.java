@@ -52,6 +52,18 @@ public class Patient {
 
     @Column(name = "taille")
     private Double taille;
+
+    @Column(name = "statut")
+    private String statut;
+
+    @Column(name = "motif")
+    private String motif;
+
+    @Column(name = "derniere_visite")
+    private String derniereVisite;
+
+    @Column(name = "groupe_sanguin")
+    private String groupeSanguin;
     // Lien bidirectionnel inverse requis pour la cohérence du mapping
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore

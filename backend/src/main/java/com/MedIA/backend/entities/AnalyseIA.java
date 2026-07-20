@@ -1,6 +1,7 @@
 package com.MedIA.backend.entities;
 
 import com.MedIA.backend.enums.TypeAnalyse;
+import com.MedIA.backend.enums.TypeImageMedicale;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -26,6 +27,11 @@ public class AnalyseIA {
 
     @Column(name = "donnees_entree", columnDefinition = "TEXT")
     private String donneesEntree;
+
+    /** Type de l'examen pour les analyses d'image (RADIOGRAPHIE, SCANNER ou IRM). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type_image")
+    private TypeImageMedicale typeImage;
 
     @Column(name = "resultat_ia", columnDefinition = "TEXT")
     private String resultatIA;

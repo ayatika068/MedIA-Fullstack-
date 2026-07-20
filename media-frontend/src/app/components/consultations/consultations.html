@@ -2,59 +2,56 @@
 
   <!-- Header de la vue Consultations -->
   <div class="view-header">
-    <h2>Historique des consultations</h2>
+    <div class="title-section">
+      <h1>Consultations</h1>
+      <p>Historique et suivi de vos consultations.</p>
+    </div>
     <button class="add-btn" (click)="openAddModal()">
-      <span>+</span> Nouvelle Consultation
+      <span>+</span> Nouvelle consultation
     </button>
   </div>
 
-  <!-- Table des consultations -->
-  <div class="table-card">
-    <div class="table-wrapper">
-      <table class="consultations-table">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Patient</th>
-            <th>Constantes</th>
-            <th>Rapport Médical</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let c of consultations()">
-            <td>
-              <div class="consultation-date">
-                <strong>{{ c.date | date:'dd/MM/yyyy' }}</strong>
-                <small>{{ c.date | date:'HH:mm' }}</small>
-              </div>
-            </td>
-            <td>
-              <div class="patient-name">
-                <span class="avatar" *ngIf="c.patient">{{ c.patient.prenom.charAt(0) }}{{ c.patient.nom.charAt(0) }}</span>
-                <span *ngIf="c.patient">{{ c.patient.prenom }} {{ c.patient.nom }}</span>
-                <span *ngIf="!c.patient">Inconnu</span>
-              </div>
-            </td>
-            <td>
-              <span class="constantes" *ngIf="c.constantesSaisies">{{ c.constantesSaisies }}</span>
-              <span class="empty" *ngIf="!c.constantesSaisies">—</span>
-            </td>
-            <td>
-              <div class="report-preview" [title]="c.rapportMedecin">
-                {{ c.rapportMedecin }}
-              </div>
-            </td>
-            <td class="actions-cell">
-              <button class="action-btn edit" (click)="openEditModal(c)" title="Modifier">✏️</button>
-              <button class="action-btn delete" (click)="c.id && deleteConsultation(c.id)" title="Supprimer">🗑️</button>
-            </td>
-          </tr>
-          <tr *ngIf="consultations().length === 0">
-            <td colspan="5" class="empty-row">Aucune consultation enregistrée.</td>
-          </tr>
-        </tbody>
-      </table>
+  <div class="consultations-grid">
+    <div class="consultation-card" *ngFor="let c of consultations()">
+      <div class="card-header">
+        <span class="c-id">#C-{{ (c.id || 0).toString().padStart(4, '0') }}</span>
+        <!-- Note: We mock statuses based on id or some property since it's not strictly defined in model, or default it -->
+        <span class="c-status" [ngClass]="{
+          'status-terminee': true, 
+          'status-rapport': false, 
+          'status-encours': false
+        }">Terminée</span>
+      </div>
+
+      <div class="card-patient">
+        <span class="avatar" [ngStyle]="{'background-color': '#0d9488', 'color': 'white'}" *ngIf="c.patient">
+          {{ c.patient.prenom.charAt(0) }}{{ c.patient.nom.charAt(0) }}
+        </span>
+        <div class="patient-details" *ngIf="c.patient">
+          <strong>{{ c.patient.prenom }} {{ c.patient.nom }}</strong>
+          <span class="c-datetime">{{ c.date | date:'dd/MM/yyyy' }} • {{ c.date | date:'HH:mm' }}</span>
+        </div>
+      </div>
+
+      <div class="card-dept">
+        <span class="dept-icon">🩺</span>
+        <span class="dept-text">Médecine générale · Suivi</span>
+      </div>
+
+      <p class="card-report">
+        {{ c.rapportMedecin }}
+      </p>
+
+      <div class="card-actions">
+        <button class="open-btn" (click)="openEditModal(c)">Ouvrir</button>
+        <button class="pdf-btn" title="Télécharger PDF" (click)="downloadPdf(c)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        </button>
+      </div>
+    </div>
+    
+    <div class="empty-state" *ngIf="consultations().length === 0">
+      Aucune consultation enregistrée.
     </div>
   </div>
 

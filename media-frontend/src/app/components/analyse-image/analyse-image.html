@@ -3,7 +3,7 @@
     <div class="panel-header">
       <div>
         <h2>Analyse des images medicales</h2>
-        <p>Radiographie, scanner et IRM avec service IA Python.</p>
+        <p>Radiographie, scanner et IRM avec service IA </p>
       </div>
       <button class="ghost-btn" type="button" (click)="reset()" [disabled]="isLoading()">Reinitialiser</button>
     </div>
@@ -20,10 +20,13 @@
 
         <label class="field-label" for="typeImage">Type d'image</label>
         <select id="typeImage" name="typeImage" [(ngModel)]="typeImage">
-          <option value="RADIOGRAPHIE">Radiographie</option>
-          <option value="SCANNER">Scanner</option>
-          <option value="IRM">IRM</option>
+            <option value="" disabled>Choisir le modele IA</option>
+            <option value="RADIOGRAPHIE">Radiographie du thorax (modele poumons)</option>
+            <option value="RADIOGRAPHIE_MAIN">Radiographie de la main (modele fracture)</option>
+            <option value="SCANNER">Scanner</option>
+            <option value="IRM">IRM</option>
         </select>
+        <span class="field-help">Pour une main, choisissez « Radiographie de la main (modele fracture) ».</span>
 
         <label class="drop-zone" for="imageFile">
           <span class="drop-icon">+</span>
@@ -57,7 +60,7 @@
 
     <div class="result-details">
       <div>
-        <span>Modele</span>
+        <span>Modele utilise</span>
         <strong>{{ analysis.resultat.modele }}</strong>
       </div>
       <div>

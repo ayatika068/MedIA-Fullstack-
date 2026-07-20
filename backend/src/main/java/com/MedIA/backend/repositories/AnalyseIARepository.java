@@ -10,4 +10,9 @@ import java.util.List;
 public interface AnalyseIARepository extends JpaRepository<AnalyseIA, Long> {
     // Permet de filtrer les analyses par type (IMAGE, PREDICTION, RESUME)
     List<AnalyseIA> findByTypeAnalyse(TypeAnalyse typeAnalyse);
+
+    long countByTypeAnalyse(TypeAnalyse typeAnalyse);
+
+    @org.springframework.data.jpa.repository.Query("SELECT AVG(a.tauxCertitude) FROM AnalyseIA a WHERE a.tauxCertitude IS NOT NULL")
+    Double getAverageTauxCertitude();
 }

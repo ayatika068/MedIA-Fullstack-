@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, Input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AnalyseImageService, ImageAnalysisResponse } from '../../services/analyse-image.service';
 import { Consultation, ConsultationService } from '../../services/consultation.service';
@@ -14,12 +14,18 @@ import { Consultation, ConsultationService } from '../../services/consultation.s
 export class AnalyseImageComponent implements OnInit {
   consultations = signal<Consultation[]>([]);
   selectedConsultationId = '';
-  typeImage = 'RADIOGRAPHIE';
+  typeImage = '';
   selectedFile?: File;
   previewUrl = '';
   result = signal<ImageAnalysisResponse | null>(null);
   isLoading = signal(false);
   errorMessage = signal('');
+
+  @Input() set selectedType(typeImage: string) {
+    if (typeImage) {
+      this.typeImage = typeImage;
+    }
+  }
 
   constructor(
     private analyseImageService: AnalyseImageService,
@@ -60,6 +66,11 @@ export class AnalyseImageComponent implements OnInit {
 
     if (!this.selectedConsultationId) {
       this.errorMessage.set('Veuillez choisir une consultation.');
+      return;
+    }
+
+    if (!this.typeImage) {
+      this.errorMessage.set('Veuillez choisir le modele IA : thorax ou fracture de la main.');
       return;
     }
 

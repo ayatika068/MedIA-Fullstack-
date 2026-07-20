@@ -39,6 +39,14 @@ xrv.models.DenseNet(weights="densenet121-res224-all")
 
 Il retourne une orientation `Suspicion de pneumonie`, `Image non concluante` ou `Normal probable`, a partir des scores `Pneumonia` et `Lung Opacity`.
 
+## Modele de fracture osseuse
+
+Le checkpoint local `models/bone_fracture_model.pth` est charge pour le type
+`RADIOGRAPHIE_MAIN` (choix **Radiographie de la main** dans l'interface).
+Il attend une radiographie de la main RGB redimensionnee en 150 × 150 pixels et
+retourne une probabilite de fracture. Ce resultat est une aide au triage et doit
+etre confirme par un radiologue.
+
 ## Modele IRM cerveau
 
 Le service utilise Hugging Face Transformers pour les images avec le type `IRM`.

@@ -3,6 +3,7 @@ package com.MedIA.backend.services;
 import com.MedIA.backend.entities.AnalyseIA;
 import com.MedIA.backend.entities.Consultation;
 import com.MedIA.backend.enums.TypeAnalyse;
+import com.MedIA.backend.enums.TypeImageMedicale;
 import com.MedIA.backend.repositories.ConsultationRepository;
 import com.MedIA.backend.repositories.AnalyseIARepository;
 import com.MedIA.backend.dto.ImageAnalysisResult;
@@ -57,18 +58,20 @@ public class AnalyseIAService {
         Consultation consultation = consultationRepository.findById(consultationId)
             .orElseThrow(() -> new IllegalArgumentException("Consultation introuvable."));
 
-        String storedPath = stockerImage(image);
-        ImageAnalysisResult result = medicalImageAiClient.analyser(image, typeImage);
+        TypeImageMedicale type = TypeImageMedicale.from(typeImage);
+        String storedPath = stockerImage(image, type);
+        ImageAnalysisResult result = medicalImageAiClient.analyser(image, type.name());
 
         AnalyseIA analyse = new AnalyseIA();
         analyse.setTypeAnalyse(TypeAnalyse.IMAGE);
+        analyse.setTypeImage(type);
         analyse.setConsultation(consultation);
         analyse.setDonneesEntree(toJson(new ImageInputMetadata(
             image.getOriginalFilename(),
             image.getContentType(),
             image.getSize(),
             storedPath,
-            typeImage
+            type.name()
         )));
         analyse.setResultatIA(toJson(result));
         analyse.setDiagnosticSuggere(result != null ? result.prediction() : "Analyse indisponible");
@@ -77,15 +80,19 @@ public class AnalyseIAService {
         return analyseIARepository.save(analyse);
     }
 
-    private String stockerImage(MultipartFile image) {
+    private String stockerImage(MultipartFile image, TypeImageMedicale typeImage) {
         try {
-            Path uploadPath = Path.of(uploadDir).toAbsolutePath().normalize();
+            Path uploadRoot = Path.of(uploadDir).toAbsolutePath().normalize();
+            Path uploadPath = uploadRoot.resolve(typeImage.getDossierStockage()).normalize();
+            if (!uploadPath.startsWith(uploadRoot)) {
+                throw new IllegalStateException("Dossier de stockage d'image invalide.");
+            }
             Files.createDirectories(uploadPath);
 
             String originalName = image.getOriginalFilename() == null ? "image" : image.getOriginalFilename();
             String extension = "";
             int dotIndex = originalName.lastIndexOf('.');
-            if (dotIndex >= 0) {
+            if (dotIndex >= 0 && dotIndex < originalName.length() - 1) {
                 extension = originalName.substring(dotIndex);
             }
 

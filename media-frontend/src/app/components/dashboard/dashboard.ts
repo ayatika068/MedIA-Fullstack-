@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { DashboardService } from '../../services/dashboard.service';
 import { AssistantComponent } from '../assistant/assistant';
 import { PatientsComponent } from '../patients/patients';
@@ -26,9 +27,38 @@ import { FormsModule } from '@angular/forms';
 })
 export class Dashboard implements OnInit {
   activeView = 'home';
-  rawName = localStorage.getItem('nom') || sessionStorage.getItem('nom') || 'Utilisateur';
-  role = localStorage.getItem('role') || sessionStorage.getItem('role') || 'MEDECIN';
-  
+  analysesMenuOpen = false;
+  selectedImageType = '';
+  rawName = 'Utilisateur';
+  role = 'MEDECIN';
+
+  stats: any = null;
+  recentConsultations: any[] = [];
+  adminStats: any = null;
+  infirmierStats: any = null;
+  agenda: any[] = [];
+
+  isAddRvModalOpen = false;
+  newRv: any = { nomPatient: '', type: '', heure: '', statut: 'AUJOURD\'HUI' };
+
+  constructor(
+    private dashboardService: DashboardService,
+    private router: Router,
+    private http: HttpClient
+  ) {}
+
+  ngOnInit(): void {
+    this.rawName = localStorage.getItem('nom') || sessionStorage.getItem('nom') || 'Utilisateur';
+    this.role = localStorage.getItem('role') || sessionStorage.getItem('role') || 'MEDECIN';
+
+    this.loadDashboardData();
+    this.loadAgenda();
+  }
+
+  preventClose(event: MouseEvent): void {
+    event.stopPropagation();
+  }
+
   getInitials(): string {
     switch (this.role) {
       case 'ADMIN': return 'AD';
@@ -46,19 +76,34 @@ export class Dashboard implements OnInit {
       default: return this.rawName;
     }
   }
-  
-  stats: any = null;
-  recentConsultations: any[] = [];
-  adminStats: any = null;
-  infirmierStats: any = null;
 
-  constructor(
-    private dashboardService: DashboardService,
-    private router: Router
-  ) {}
+  openAddRvModal(): void {
+    this.isAddRvModalOpen = true;
+    this.newRv = { nomPatient: '', type: '', heure: '', statut: 'AUJOURD\'HUI' };
+  }
 
-  ngOnInit(): void {
-    this.loadDashboardData();
+  closeAddRvModal(): void {
+    this.isAddRvModalOpen = false;
+  }
+
+  submitNewRv(): void {
+    this.http.post('http://localhost:8082/api/rendezvous/ajouter', this.newRv).subscribe({
+      next: (res) => {
+        this.agenda.push(res);
+        this.closeAddRvModal();
+      },
+      error: (err) => {
+        console.error("Erreur lors de l'ajout", err);
+        alert("Erreur lors de l'ajout : " + err.message);
+      }
+    });
+  }
+
+  loadAgenda(): void {
+    this.http.get<any[]>('http://localhost:8082/api/rendezvous/liste').subscribe({
+      next: (data) => this.agenda = data,
+      error: (err) => console.error('Erreur chargement agenda', err)
+    });
   }
 
   loadDashboardData(): void {
@@ -70,14 +115,13 @@ export class Dashboard implements OnInit {
           } else if (this.role === 'INFIRMIER') {
             this.infirmierStats = data;
           } else {
-            // MEDECIN
             this.stats = {
               totalPatients: data.stats?.totalPatients,
-              totalImagesTraitees: data.stats?.totalImages,
-              totalAlertesActives: data.stats?.alertesActives,
+              totalImagesTraitees: data.stats?.totalImagesTraitees,
+              totalAlertesActives: data.stats?.totalAlertesActives,
               precisionIA: data.stats?.precisionIA
             };
-            
+
             this.recentConsultations = (data.activites || []).map((a: any) => ({
               id: a.id,
               date: a.dateCreation,
@@ -99,6 +143,16 @@ export class Dashboard implements OnInit {
     this.activeView = view;
   }
 
+  toggleAnalysesMenu(): void {
+    this.analysesMenuOpen = !this.analysesMenuOpen;
+  }
+
+  openImageAnalysis(typeImage: string): void {
+    this.selectedImageType = typeImage;
+    this.activeView = 'analyse-image';
+    this.analysesMenuOpen = true;
+  }
+
   getRoleLabel(): string {
     switch (this.role) {
       case 'ADMIN': return 'Administrateur';
@@ -111,7 +165,6 @@ export class Dashboard implements OnInit {
   switchRole(newRole: string): void {
     this.role = newRole;
     localStorage.setItem('role', newRole);
-    // Reload to ensure child components and data refetch correctly based on the new role
     window.location.reload();
   }
 

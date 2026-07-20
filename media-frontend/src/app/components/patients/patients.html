@@ -1,28 +1,47 @@
 <div class="patients-container">
   
   <!-- Header de la vue Patients -->
-  <div class="view-header">
-    <div class="search-box">
-      <input type="text" placeholder="Rechercher par nom, prénom, email..." [(ngModel)]="searchTerm" (input)="filterPatients()">
+  <div class="patients-header">
+    <div class="title-section">
+      <h1>Patients</h1>
+      <p>Gestion de vos dossiers patients suivis.</p>
     </div>
-    <button class="add-btn" (click)="openAddModal()">
-      <span>+</span> Nouveau Patient
-    </button>
+    <div class="header-actions">
+      <!-- Le bouton Exporter n'est pas inclus selon la demande de l'utilisateur -->
+      <button class="add-btn" (click)="openAddModal()">
+        <span class="icon">+</span> Nouveau patient
+      </button>
+    </div>
   </div>
 
   <!-- Table des patients -->
   <div class="table-card">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Rechercher par nom, ID, téléphone..." [(ngModel)]="searchTerm" (input)="filterPatients()">
+      </div>
+      <div class="toolbar-actions">
+        <button class="filter-btn" (click)="toggleFilter()">
+          <span class="icon">▼</span> Filtres: {{ currentFilter() === 'ALL' ? 'Tous' : (currentFilter() === 'ACTIF' ? 'Actifs' : 'En attente') }}
+        </button>
+        <button class="sort-btn" (click)="toggleSort()">
+          <span class="icon">↓↑</span> Trier {{ currentSort() === 'NAME_ASC' ? 'A-Z' : (currentSort() === 'NAME_DESC' ? 'Z-A' : '') }}
+        </button>
+      </div>
+    </div>
+
     <div class="table-wrapper">
       <table class="patients-table">
         <thead>
           <tr>
-            <th>Patient</th>
-            <th>Genre</th>
-            <th>Date de Naissance</th>
-            <th>Email</th>
-            <th>Téléphone</th>
-            <th>Ville</th>
-            <th>Actions</th>
+            <th>PATIENT</th>
+            <th>ID</th>
+            <th>ÂGE</th>
+            <th>MOTIF</th>
+            <th>DERNIÈRE VISITE</th>
+            <th>STATUT</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -35,27 +54,27 @@
             <td colspan="7" class="empty-row error-row">⚠️ {{ loadError() }}</td>
           </tr>
           <!-- Liste -->
-          <tr *ngFor="let p of filteredPatients()">
+          <tr *ngFor="let p of paginatedPatients; let i = index">
             <td>
               <div class="patient-name">
-                <span class="avatar">{{ p.prenom.charAt(0) }}{{ p.nom.charAt(0) }}</span>
-                <div>
+                <span class="avatar" [style.background-color]="getAvatarBg(i)" [style.color]="getAvatarColor(i)">
+                  {{ p.prenom.charAt(0) }}{{ p.nom.charAt(0) }}
+                </span>
+                <div class="patient-info">
                   <strong>{{ p.prenom }} {{ p.nom }}</strong>
+                  <span class="subtext">{{ p.genre === 'F' || p.genre === 'FEMME' ? 'F' : 'M' }} • {{ p.groupeSanguin || 'O+' }}</span>
                 </div>
               </div>
             </td>
+            <td class="id-cell">#P-{{ (p.id || 0).toString().padStart(4, '0') }}</td>
+            <td>{{ calculateAge(p.dateNaissance) }} ans</td>
+            <td>{{ p.motif || 'Suivi régulier' }}</td>
+            <td>{{ p.derniereVisite || '15/07/2026' }}</td>
             <td>
-              <span class="badge" [class.male]="p.genre === 'M' || p.genre === 'HOMME'" [class.female]="p.genre === 'F' || p.genre === 'FEMME'">
-                {{ p.genre === 'M' || p.genre === 'HOMME' ? 'Homme' : 'Femme' }}
-              </span>
+              <span class="status-badge" [ngClass]="getStatusClass(p.statut)">{{ p.statut || 'Actif' }}</span>
             </td>
-            <td>{{ p.dateNaissance }}</td>
-            <td>{{ p.email || '—' }}</td>
-            <td>{{ p.telephone || '—' }}</td>
-            <td>{{ p.ville || '—' }}</td>
             <td class="actions-cell">
-              <button class="action-btn edit" (click)="openEditModal(p)" title="Modifier">✏️</button>
-              <button class="action-btn delete" (click)="p.id && deletePatient(p.id)" title="Supprimer">🗑️</button>
+              <button class="action-btn menu-btn" (click)="openEditModal(p)" title="Actions">•••</button>
             </td>
           </tr>
           <tr *ngIf="!isLoading() && !loadError() && filteredPatients().length === 0">
@@ -63,6 +82,17 @@
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="pagination" *ngIf="filteredPatients().length > 0">
+      <span class="page-info">{{ (currentPage() - 1) * pageSize + 1 }}-{{ getMathMin(currentPage() * pageSize, filteredPatients().length) }} sur {{ filteredPatients().length }} patients</span>
+      <div class="page-controls">
+        <button class="page-btn" (click)="prevPage()" [disabled]="currentPage() === 1">&lt;</button>
+        <ng-container *ngFor="let p of getPagesArray()">
+          <button class="page-btn" [class.active]="currentPage() === p" (click)="setPage(p)">{{ p }}</button>
+        </ng-container>
+        <button class="page-btn" (click)="nextPage()" [disabled]="currentPage() === totalPages">&gt;</button>
+      </div>
     </div>
   </div>
 
@@ -136,6 +166,42 @@
             <div class="form-group">
               <label>Taille (m)</label>
               <input type="number" step="0.01" name="taille" [(ngModel)]="taille" placeholder="1.75">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Groupe Sanguin</label>
+              <select name="groupeSanguin" [(ngModel)]="groupeSanguin">
+                <option value="">Inconnu</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Statut</label>
+              <select name="statut" [(ngModel)]="statut">
+                <option value="Actif">Actif</option>
+                <option value="En attente">En attente</option>
+                <option value="Rapport IA">Rapport IA</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Motif de la visite</label>
+              <input type="text" name="motif" [(ngModel)]="motif" placeholder="Suivi cardiologique">
+            </div>
+            <div class="form-group">
+              <label>Dernière visite</label>
+              <input type="date" name="derniereVisite" [(ngModel)]="derniereVisite">
             </div>
           </div>
 

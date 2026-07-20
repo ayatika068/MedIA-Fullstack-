@@ -258,7 +258,7 @@ export class ResumeMedicalComponent {
       events.push({
         date: today,
         title: title.substring(0, 60),
-        description: description || 'Voir le résumé complet ci-dessous.',
+        description: description || 'Aucun détail supplémentaire extrait.',
         tags,
         isToday: events.length === 0,
       });

@@ -31,12 +31,13 @@ public class DashboardService {
     @Autowired
     private ConsultationRepository consultationRepository;
 
-    // 1. REVOILÀ LA MÉTHODE MANQUANTE : Pour l'endpoint "/stats"
     public DashboardStatsDTO getStats() {
         long totalPatients = patientRepository.count();
-        long totalImages = 3891;
-        long alertesActives = 23;
-        double precisionIA = 96.4;
+        long totalImages = analyseIARepository.countByTypeAnalyse(com.MedIA.backend.enums.TypeAnalyse.IMAGE);
+        long alertesActives = 0;
+        
+        Double avgPrecision = analyseIARepository.getAverageTauxCertitude();
+        double precisionIA = (avgPrecision != null) ? avgPrecision : 0.0;
 
         return new DashboardStatsDTO(totalPatients, totalImages, alertesActives, precisionIA);
     }

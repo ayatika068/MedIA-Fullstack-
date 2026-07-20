@@ -15,6 +15,10 @@ export interface Patient {
   codePostal?: string;
   poids?: number;
   taille?: number;
+  statut?: string;
+  motif?: string;
+  derniereVisite?: string;
+  groupeSanguin?: string;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -15,6 +15,7 @@ export interface ImageAnalysisResponse {
   analyse: {
     id: number;
     typeAnalyse: string;
+    typeImage: string;
     donneesEntree: string;
     resultatIA: string;
     diagnosticSuggere: string;

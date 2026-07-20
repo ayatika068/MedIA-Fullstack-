@@ -53,6 +53,12 @@
   color: #334155;
 }
 
+.field-help {
+  color: #64748b;
+  font-size: 12px;
+  margin-top: -4px;
+}
+
 select {
   width: 100%;
   min-height: 42px;

@@ -126,14 +126,7 @@
             </div>
           }
 
-          <div class="raw-toggle">
-            <button class="raw-btn" (click)="showRaw.set(!showRaw())">
-              {{ showRaw() ? '▲ Masquer' : '▼ Voir le résumé complet' }}
-            </button>
-            @if (showRaw()) {
-              <div class="raw-text">{{ rawSummary() }}</div>
-            }
-          </div>
+
         </div>
       }
 
